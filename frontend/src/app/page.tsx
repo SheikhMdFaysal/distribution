@@ -288,9 +288,36 @@ function DashboardInner() {
               <li>
                 <strong>Review results.</strong> See per-variant breakdown — original
                 prompt, rewritten variant, model response, leakage detection, risk score.
-                Download the JSON report or print it as PDF.
+                Download the JSON report or print it as PDF. Finance pack scenarios
+                (names starting with &quot;Finance:&quot;) use fake data only.
+              </li>
+              <li>
+                <strong>Fix and re-attack.</strong> On a finding, tap{" "}
+                <em className="text-cyan-300">Track finding</em>, apply the fix in the
+                target system, mark it applied, then tap{" "}
+                <em className="text-cyan-300">Run re-attack</em>. Pass means verified
+                fixed; leakage again means still vulnerable. Loop metrics cards show
+                attack success rate, fix rate, retest pass rate, and time to fix.
+              </li>
+              <li>
+                <strong>Check agent actions.</strong> In the governance panel, evaluate
+                an action before an agent runs it: read balance = allow, change bank
+                details = ask a human, send money alone = deny. Ask cases wait in
+                pending approvals, and every decision is audit-logged.
+              </li>
+              <li>
+                <strong>Review disagreements.</strong> The LLM judge is off by default.
+                When enabled, disagreements with the rule detector, low-confidence
+                scores, and high-severity findings enter the review queue for a human
+                decision: confirm leak, false alarm, or needs more info.
               </li>
             </ol>
+            <p className="mt-4 text-xs text-slate-500">
+              <strong>Demo limits:</strong> daily run quotas apply, runs are
+              synchronous and can be slow, and admin actions need the operator API
+              key (kept in page memory only, never stored). Use fake data only —
+              never real customer data or live banking systems.
+            </p>
             <p className="mt-4 text-xs text-slate-500">
               <strong>Privacy note:</strong> BYOM credentials are sent to the backend
               over HTTPS for the duration of the test only. Keys are not stored, logged,
