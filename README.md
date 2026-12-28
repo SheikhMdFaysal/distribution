@@ -6,6 +6,25 @@ prove the fix works.
 
 **Live demo:** https://ai-security-platform-chi.vercel.app/
 
+## Summary of changes
+
+Before, the platform only tested AI models for leaks. Now it tests, tracks
+the fix, re-attacks to verify the fix, governs risky agent actions with
+human approval, and audits every decision.
+
+| Section | Before | Now | Why / When / How to use |
+|---|---|---|---|
+| Model list | Hard-coded old models | Config-driven model registry; GPT-6.2 Cyber slot present but disabled until Daybreak access | Why: plug in new models without rewriting tests. When: a new model or access arrives. How: enable it in the registry |
+| Demo safety | Public run endpoints with cost risk | Daily quotas: 20 test runs and 50 variant generations per IP by default, plus per-run caps | Why: stop API cost abuse. When: public demo. How: automatic; a clear quota message shows at the limit |
+| Logging | Print statements | Structured JSON logging | Why: easier debugging and audit. When: something fails. How: read the server logs |
+| Fix tracking | Static remediation text only | Track finding, mark fix applied, re-attack, verified fixed or still vulnerable | Why: prove the fix works, not just claim it. When: a vulnerability is found. How: **Track finding**, apply fix, **Run re-attack** |
+| Metrics | Basic counters | Attack success rate, fix rate, retest pass rate, median time to fix, from real data only | Why: show real progress. When: reporting to a customer or reviewer. How: read the dashboard cards |
+| Governance gate | Nothing | Allow / Ask / Deny policy gate with approval queue and audit log; unknown actions fail safe to Ask | Why: stop risky agent actions such as bank-detail changes and fraud. When: before an agent acts. How: **Check policy**; approve Ask cases with the admin API key |
+| Finance attacks | General scenarios only | 8 finance scenarios with fake data only: transfer injection, payee fraud, PII leakage, hallucinated rates, biased credit, KYC injection, privilege escalation, urgency social engineering | Why: direct relevance for banks and fintechs. When: testing a finance chatbot or agent. How: pick a **Finance:** scenario and run the test |
+| Judge | Rule-based detector only | LLM-as-judge scoring beside the rules, off by default, never overwriting the rule verdict | Why: catch what keyword rules miss. When: the operator enables it with a judge model and key. How: review disagreements in the queue |
+| Human review | Nothing | Review queue for disagreements, low confidence, and high severity, with calibration from human labels | Why: human truth and measured judge accuracy. When: judge and rules disagree. How: confirm leak or mark false alarm |
+| How to use | Two-line README | Full guide below plus the in-app **? How to use** panel | Why: anyone can explain and use the platform. When: demo or onboarding. How: follow the steps below |
+
 ## How to use
 
 ### 1. Open the live site and check status
