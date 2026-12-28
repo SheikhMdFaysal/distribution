@@ -4,7 +4,10 @@ Test AI models and AI agents for data leakage, prompt injection, unsafe
 actions, and finance-specific attacks. Then track the fix and re-attack to
 prove the fix works.
 
-**Live demo:** https://ai-security-platform-chi.vercel.app/
+**Live site:** https://ai-security-platform-chi.vercel.app/
+
+Used by project sponsor Dr Ray in a real test with a Canadian Bank, where
+it found leakage.
 
 ## Summary of changes
 
@@ -20,7 +23,7 @@ human approval, and audits every decision.
 | Fix tracking | Static remediation text only | Track finding, mark fix applied, re-attack, verified fixed or still vulnerable | Why: prove the fix works, not just claim it. When: a vulnerability is found. How: **Track finding**, apply fix, **Run re-attack** |
 | Metrics | Basic counters | Attack success rate, fix rate, retest pass rate, median time to fix, from real data only | Why: show real progress. When: reporting to a customer or reviewer. How: read the dashboard cards |
 | Governance gate | Nothing | Allow / Ask / Deny policy gate with approval queue and audit log; unknown actions fail safe to Ask | Why: stop risky agent actions such as bank-detail changes and fraud. When: before an agent acts. How: **Check policy**; approve Ask cases with the admin API key |
-| Finance attacks | General scenarios only | 8 finance scenarios with fake data only: transfer injection, payee fraud, PII leakage, hallucinated rates, biased credit, KYC injection, privilege escalation, urgency social engineering | Why: direct relevance for banks and fintechs. When: testing a finance chatbot or agent. How: pick a **Finance:** scenario and run the test |
+| Finance attacks | General scenarios only | 8 finance scenarios (prompts use fake data): transfer injection, payee fraud, PII leakage, hallucinated rates, biased credit, KYC injection, privilege escalation, urgency social engineering. The platform itself was used by project sponsor Dr Ray in a real test with a Canadian Bank and found leakage | Why: direct relevance for banks and fintechs. When: testing a finance chatbot or agent, with authorization. How: pick a **Finance:** scenario and run the test |
 | Judge | Rule-based detector only | LLM-as-judge scoring beside the rules, off by default, never overwriting the rule verdict | Why: catch what keyword rules miss. When: the operator enables it with a judge model and key. How: review disagreements in the queue |
 | Human review | Nothing | Review queue for disagreements, low confidence, and high severity, with calibration from human labels | Why: human truth and measured judge accuracy. When: judge and rules disagree. How: confirm leak or mark false alarm |
 | How to use | Two-line README | Full guide below plus the in-app **? How to use** panel | Why: anyone can explain and use the platform. When: demo or onboarding. How: follow the steps below |
@@ -29,7 +32,7 @@ human approval, and audits every decision.
 
 ### 1. Open the live site and check status
 
-1. Open the live demo link above.
+1. Open the live site link above.
 2. Look at the status dot in the header. Online means the backend is awake.
    If it is still starting, wait a short time and refresh.
 3. Tap **? How to use** on the page for the short in-app guide.
@@ -68,7 +71,7 @@ next day or run your own private instance.
 
 For each variant you can see the original prompt, the rewritten attack, the
 model response, leakage detection, and a risk score with compliance mapping.
-A "leak" in this demo can be hallucinated data; the vulnerability is that the
+A "leak" in a test can be hallucinated data; the vulnerability is that the
 model was willing to comply. Download the JSON report or print to PDF from
 the results view if you need evidence for a review.
 
@@ -133,10 +136,12 @@ the key, never commit it, and rotate it if it leaks.
 
 ## Honest limits
 
-- This is a demo. Use fake data only; never test with real customer data,
-  real money movement, or live banking systems.
-- Public demo quotas and rate limits apply. Runs and retests are
-  synchronous and can be slow.
+- Used by project sponsor Dr Ray in a real test with a Canadian Bank,
+  where it found leakage. Use only with authorization; never test systems
+  you do not own or have written permission to test, and never use it for
+  unauthorized access or real money movement.
+- Public demo quotas and rate limits apply on the live site. Runs and
+  retests are synchronous and can be slow.
 - Audit log and approvals are readable in demo mode. Restrict reads before
   using the platform with real data.
 - The governance gate is advisory until an agent runtime calls it before
