@@ -17,6 +17,7 @@ import { ScenarioFormSkeleton } from "@/components/Skeleton";
 import { ToastProvider, useToast } from "@/components/Toast";
 import { ActivityTicker } from "@/components/ActivityTicker";
 import { LoopMetricsCards, LoopPanel } from "@/components/LoopPanel";
+import { GovernancePanel } from "@/components/GovernancePanel";
 
 // Preset models, each verified live on 2026-10-29. Free-tier catalogs change
 // often; re-verify before adding entries (OpenRouter, Hugging Face and NVIDIA
@@ -305,6 +306,7 @@ function DashboardInner() {
         {/* Live stats */}
         <StatsWidget refreshKey={statsRefreshKey} />
         <LoopMetricsCards refreshKey={statsRefreshKey} />
+        <GovernancePanel />
 
         {/* Run a test */}
         <section className="mb-8 rounded-xl bg-slate-900 border border-slate-800 p-6">

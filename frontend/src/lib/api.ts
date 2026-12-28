@@ -191,6 +191,24 @@ export interface LoopMetrics {
   retest_pass_rate: number | null;
 }
 
+export type PolicyDecisionValue = "allow" | "ask" | "deny";
+
+export interface PolicyDecisionRecord {
+  id: number;
+  actor: string;
+  action: string;
+  resource: string;
+  context: Record<string, unknown>;
+  decision: PolicyDecisionValue;
+  matched_rule_key: string | null;
+  reason: string;
+  approval_status: "not_required" | "pending" | "approved" | "rejected";
+  approval_note: string | null;
+  decided_by: string | null;
+  created_at: string | null;
+  decided_at: string | null;
+}
+
 // The backend stores UTC in timezone-naive columns, so its ISO strings carry no
 // offset and browsers would otherwise read them as local time.
 export function parseServerDate(iso: string): Date {
@@ -280,6 +298,25 @@ export const api = {
     request<{ retest: RetestRecord; remediation: RemediationRecord }>(
       `/api/v1/remediations/${id}/retest`,
       { method: "POST", headers: { "X-API-Key": apiKey } },
+    ),
+  evaluatePolicy: (body: { actor: string; action: string; resource: string }) =>
+    request<PolicyDecisionRecord>("/api/v1/policy/evaluate", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  pendingApprovals: () =>
+    request<{ approvals: PolicyDecisionRecord[] }>(
+      "/api/v1/policy/approvals?status=pending&limit=20",
+    ).then((r) => r.approvals),
+  decideApproval: (id: number, approved: boolean, apiKey: string) =>
+    request<PolicyDecisionRecord>(`/api/v1/policy/approvals/${id}`, {
+      method: "PATCH",
+      headers: { "X-API-Key": apiKey },
+      body: JSON.stringify({ approved }),
+    }),
+  policyAudit: (limit = 10) =>
+    request<{ total: number; decisions: PolicyDecisionRecord[] }>(
+      `/api/v1/policy/audit?limit=${limit}`,
     ),
   recentActivity: (limit = 15) =>
     request<RecentActivityResponse>(`/api/v1/analytics/recent-activity?limit=${limit}`),

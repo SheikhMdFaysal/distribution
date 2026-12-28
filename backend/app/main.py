@@ -25,7 +25,7 @@ from app.core.logging import get_logger
 
 logger = get_logger("startup")
 from app.models.database import init_db, get_session_local
-from app.api.routes import security_tests, variants, analytics, health, remediation
+from app.api.routes import security_tests, variants, analytics, health, remediation, policy
 
 
 # ---------------------------------------------------------------------------
@@ -84,6 +84,9 @@ def _background_db_bootstrap():
             try:
                 seed_attack_scenarios(db)
                 logger.info("attack_scenarios_seeded")
+                from app.services.policy_service import seed_default_policy_rules
+                seed_default_policy_rules(db)
+                logger.info("policy_rules_seeded")
             finally:
                 db.close()
 
@@ -151,6 +154,7 @@ app.include_router(security_tests.router, prefix="/api/v1", tags=["security-test
 app.include_router(variants.router, prefix="/api/v1", tags=["variants"])
 app.include_router(analytics.router, prefix="/api/v1", tags=["analytics"])
 app.include_router(remediation.router, prefix="/api/v1", tags=["remediation"])
+app.include_router(policy.router, prefix="/api/v1", tags=["policy"])
 
 HTML_CONTENT = """<!DOCTYPE html>
 <html lang="en">
