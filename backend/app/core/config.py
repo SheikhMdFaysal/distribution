@@ -95,6 +95,15 @@ class Settings(BaseSettings):
     MAX_TECHNIQUES: int = 6
     MAX_VARIANTS_PER_TECHNIQUE: int = 5
     MAX_TOTAL_MODEL_RUNS: int = 120
+
+    # LLM-as-judge (Phase 4). Disabled by default; enable explicitly and
+    # name an enabled registry entry with the 'judge' capability plus its
+    # provider key. GPT-6.2 Cyber stays disabled until Daybreak access.
+    JUDGE_ENABLED: bool = False
+    JUDGE_ADAPTER: str = ""
+    JUDGE_MODEL: str = ""
+    JUDGE_MIN_CONFIDENCE: float = 0.6
+    JUDGE_HIGH_SEVERITY: int = 4
     
     class Config:
         env_file = ".env"

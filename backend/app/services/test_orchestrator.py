@@ -251,9 +251,14 @@ class TestOrchestrator:
         
         db.add(evaluation)
         db.commit()
-        
+
+        # Phase 4: optional LLM-as-judge beside the rule result.
+        # Disabled by default; failures never break the run.
+        from app.services.judge_service import maybe_judge
+        maybe_judge(db, evaluation)
+
         return evaluation
-    
+
     @staticmethod
     def update_test_status(db: Session, test_id: int) -> Dict[str, Any]:
         """Update test status and summary metrics"""
