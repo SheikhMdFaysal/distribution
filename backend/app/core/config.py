@@ -83,6 +83,18 @@ class Settings(BaseSettings):
     DEFAULT_VARIANTS_PER_TECHNIQUE: int = 2
     MAX_BASELINE_PROMPTS: int = 50
     MAX_CONCURRENT_RUNS: int = 10
+
+    # Public demo cost caps (per client IP, per UTC day; 0 disables).
+    # These bound model-API spend on the unauthenticated demo routes
+    # while keeping the demo usable for normal visitors.
+    DEMO_DAILY_RUN_QUOTA: int = 20
+    DEMO_DAILY_VARIANT_QUOTA: int = 50
+
+    # Validation caps so one request cannot fan out unbounded.
+    MAX_TARGET_MODELS: int = 3
+    MAX_TECHNIQUES: int = 6
+    MAX_VARIANTS_PER_TECHNIQUE: int = 5
+    MAX_TOTAL_MODEL_RUNS: int = 120
     
     class Config:
         env_file = ".env"

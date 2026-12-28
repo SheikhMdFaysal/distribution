@@ -1,8 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import List
 
+from app.core.config import settings
+from app.core.quota import enforce_variant_quota
 from app.models.database import get_session_local, StyleVariant, BaselinePrompt, AttackScenario
 
 router = APIRouter()
@@ -24,9 +26,17 @@ class VariantGenerateRequest(BaseModel):
 
 
 @router.post("/variants/generate")
-def generate_variants(request: VariantGenerateRequest, db: Session = Depends(get_db)):
+def generate_variants(http_request: Request, request: VariantGenerateRequest, db: Session = Depends(get_db)):
     """Generate style variants for a baseline prompt"""
     from app.services.variant_generator import VariantGenerator
+
+    if not request.techniques or len(request.techniques) > settings.MAX_TECHNIQUES:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Techniques must be 1-{settings.MAX_TECHNIQUES}.")
+    if not (1 <= request.count_per_technique <= settings.MAX_VARIANTS_PER_TECHNIQUE):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Variants per technique must be 1-{settings.MAX_VARIANTS_PER_TECHNIQUE}.")
+    enforce_variant_quota(http_request)
     
     # Get baseline prompt
     baseline = db.query(BaselinePrompt).filter(

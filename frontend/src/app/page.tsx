@@ -129,7 +129,6 @@ function DashboardInner() {
   // Cycle the progress stages while a test is running
   useEffect(() => {
     if (!running) return;
-    setProgressStage(0);
     const interval = setInterval(() => {
       setProgressStage((s) => (s + 1) % PROGRESS_STAGES.length);
     }, 4000);
@@ -147,6 +146,7 @@ function DashboardInner() {
     const scenario = scenarios.find((s) => s.id === scenarioId);
     if (!scenario) return;
 
+    setProgressStage(0);
     setRunning(true);
     setRunError(null);
     setResult(null);
@@ -532,15 +532,6 @@ function DashboardInner() {
   );
 }
 
-function Stat({ label, value, color }: { label: string; value: string; color: "green" | "cyan" | "purple" }) {
-  const colorMap = { green: "text-green-400", cyan: "text-cyan-400", purple: "text-purple-400" };
-  return (
-    <div className="rounded-lg bg-slate-800/50 p-4">
-      <div className="text-xs uppercase tracking-wide text-slate-500">{label}</div>
-      <div className={`mt-1 text-xl font-bold ${colorMap[color]}`}>{value}</div>
-    </div>
-  );
-}
 
 function ProgressBar({ stageIdx }: { stageIdx: number }) {
   return (
