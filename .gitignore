@@ -32,3 +32,17 @@ Thumbs.db
 # Internal Build Week handoff doc (contains personal/immigration notes - never commit to public repo)
 OpenAI_Build_Week_Handoff_Farhad.pdf
 OpenAI_Build_Week_Handoff_Farhad.docx
+
+# Windows / repo hygiene
+desktop.ini
+*.lnk
+
+# Python caches (any depth)
+**/__pycache__/
+
+# Environment files (keep templates/examples)
+.env*
+!.env.template
+!.env.example
+!**/.env.template
+!**/.env.example

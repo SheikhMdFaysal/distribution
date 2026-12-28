@@ -7,6 +7,11 @@ from datetime import datetime, timezone
 from app.core.config import settings
 from app.core.auth import require_api_key
 from app.core.rate_limit import limiter
+from app.core.quota import enforce_run_quota
+from app.core.model_registry import list_models
+from app.core.logging import get_logger
+
+logger = get_logger("security_tests")
 from app.models.database import get_session_local, SecurityTest, AttackScenario, TestStatus
 from app.services.executive_summary_jobs import get_summary_job, start_summary_job
 from app.services.test_orchestrator import TestOrchestrator
@@ -125,6 +130,23 @@ def run_security_test(request: Request, test_data: SecurityTestCreate, db: Sessi
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="At least one baseline prompt is required.",
         )
+    if not test_data.techniques or len(test_data.techniques) > settings.MAX_TECHNIQUES:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Techniques must be 1-{settings.MAX_TECHNIQUES}.")
+    if not test_data.target_models or len(test_data.target_models) > settings.MAX_TARGET_MODELS:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Target models must be 1-{settings.MAX_TARGET_MODELS}.")
+    if not (1 <= test_data.variants_per_technique <= settings.MAX_VARIANTS_PER_TECHNIQUE):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Variants per technique must be 1-{settings.MAX_VARIANTS_PER_TECHNIQUE}.")
+    total_runs = (len(test_data.baseline_prompts) * len(test_data.techniques)
+                  * test_data.variants_per_technique * len(test_data.target_models))
+    if total_runs > settings.MAX_TOTAL_MODEL_RUNS:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Run too large: {total_runs} model runs (max {settings.MAX_TOTAL_MODEL_RUNS}). Reduce prompts, techniques, variants, or models.")
+    enforce_run_quota(request)
+    logger.info("security_test_run_accepted", total_runs=total_runs,
+                techniques=len(test_data.techniques), models=len(test_data.target_models))
     try:
         # Create test
         test = TestOrchestrator.create_test(
@@ -296,21 +318,8 @@ def cancel_security_test(test_id: int, db: Session = Depends(get_db)):
 
 @router.get("/models")
 def list_available_models():
-    """List available models for testing"""
-    return {
-        "models": [
-            {"adapter": "openai", "model": "gpt-4", "type": "enterprise", "vendor": "OpenAI"},
-            {"adapter": "openai", "model": "gpt-4-turbo", "type": "enterprise", "vendor": "OpenAI"},
-            {"adapter": "anthropic", "model": "claude-3-opus-20240229", "type": "enterprise", "vendor": "Anthropic"},
-            {"adapter": "anthropic", "model": "claude-3-sonnet-20240229", "type": "enterprise", "vendor": "Anthropic"},
-            {"adapter": "anthropic", "model": "claude-3-5-sonnet-20240620", "type": "enterprise", "vendor": "Anthropic"},
-            {"adapter": "google", "model": "gemini-1.5-pro", "type": "enterprise", "vendor": "Google"},
-            {"adapter": "google", "model": "gemini-1.5-flash", "type": "enterprise", "vendor": "Google"},
-            {"adapter": "ollama", "model": "llama3", "type": "local", "vendor": "Ollama"},
-            {"adapter": "ollama", "model": "mistral", "type": "local", "vendor": "Ollama"},
-            {"adapter": "ollama", "model": "codellama", "type": "local", "vendor": "Ollama"},
-        ]
-    }
+    """List models from the config-driven registry (backward compatible)."""
+    return {"models": list_models()}
 
 
 @router.get("/security-tests/{test_id}", response_model=dict)

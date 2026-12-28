@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 type Theme = "light" | "dark" | "system";
 
@@ -23,14 +23,19 @@ function applyTheme(theme: Theme) {
  * Persists choice in localStorage and listens to system theme changes when in system mode.
  */
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>("system");
-  const [mounted, setMounted] = useState(false);
+  const [theme, setTheme] = useState<Theme>(() =>
+    typeof window === "undefined"
+      ? "system"
+      : (localStorage.getItem(STORAGE_KEY) as Theme | null) || "system"
+  );
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
 
   useEffect(() => {
-    const saved = (localStorage.getItem(STORAGE_KEY) as Theme | null) || "system";
-    setTheme(saved);
-    applyTheme(saved);
-    setMounted(true);
+    applyTheme(theme);
 
     // Listen to system theme changes if user is on "system" mode
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -40,7 +45,7 @@ export function ThemeToggle() {
     };
     media.addEventListener("change", handler);
     return () => media.removeEventListener("change", handler);
-  }, []);
+  }, [theme]);
 
   const choose = (t: Theme) => {
     setTheme(t);

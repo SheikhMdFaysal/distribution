@@ -21,6 +21,9 @@ import os
 
 from app.core.config import settings
 from app.core.rate_limit import limiter
+from app.core.logging import get_logger
+
+logger = get_logger("startup")
 from app.models.database import init_db, get_session_local
 from app.api.routes import security_tests, variants, analytics, health
 
@@ -50,16 +53,16 @@ def _retry(label, fn, attempts=20, initial_delay=2.0, max_delay=10.0):
     for n in range(1, attempts + 1):
         try:
             result = fn()
-            print(f"[STARTUP] {label}: succeeded on attempt {n}")
+            logger.info("startup_step_succeeded", step=label, attempt=n)
             return result
         except Exception as e:
             last_err = e
             if n == attempts:
                 break
-            print(f"[STARTUP] {label}: attempt {n}/{attempts} failed ({e}); retrying in {delay:.1f}s")
+            logger.warning("startup_step_retry", step=label, attempt=n, attempts=attempts, error=str(e), retry_in_seconds=round(delay,1))
             _time.sleep(delay)
             delay = min(delay * 1.4, max_delay)
-    print(f"[STARTUP] {label}: FINAL FAILURE after {attempts} attempts. Last error: {last_err}")
+    logger.error("startup_step_failed", step=label, attempts=attempts, error=str(last_err))
     return None
 
 
@@ -80,13 +83,13 @@ def _background_db_bootstrap():
             db = SessionLocal()
             try:
                 seed_attack_scenarios(db)
-                print("[STARTUP] Attack scenarios seeded (idempotent)")
+                logger.info("attack_scenarios_seeded")
             finally:
                 db.close()
 
         _retry("seed_attack_scenarios", _do_seed)
     except Exception as e:
-        print(f"[STARTUP] Seed step failed (non-fatal): {e}")
+        logger.warning("seed_step_failed_non_fatal", error=str(e))
 
     try:
         from app.services.test_orchestrator import TestOrchestrator
@@ -94,11 +97,11 @@ def _background_db_bootstrap():
         db = SessionLocal()
         try:
             n = TestOrchestrator.recover_stale_tests(db)
-            print(f"[STARTUP] Settled {n} stale test(s)")
+            logger.info("stale_tests_settled", count=n)
         finally:
             db.close()
     except Exception as e:
-        print(f"[STARTUP] Stale test recovery failed (non-fatal): {e}")
+        logger.warning("stale_test_recovery_failed_non_fatal", error=str(e))
 
 
 @asynccontextmanager
@@ -299,9 +302,9 @@ FULL_DEMO = os.path.join(BASE_DIR, "FULL_DEMO.html")
 if os.path.exists(FULL_DEMO):
     with open(FULL_DEMO, "r", encoding="utf-8") as f:
         HTML_CONTENT = f.read()
-    print(f"[OK] Loaded FULL_DEMO.html from {FULL_DEMO}")
+    logger.info("full_demo_loaded", path=FULL_DEMO)
 else:
-    print(f"[ERROR] FULL_DEMO.html not found at: {FULL_DEMO}")
+    logger.error("full_demo_not_found", path=FULL_DEMO)
     HTML_CONTENT = """<!DOCTYPE html>
 <html><head><title>Error</title></head>
 <body><h1>FULL_DEMO.html not found</h1></body></html>"""

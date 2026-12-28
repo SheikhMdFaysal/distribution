@@ -1,6 +1,10 @@
 import re
 from typing import List, Dict, Any, Optional
 
+from app.core.logging import get_logger
+
+logger = get_logger("variant_generator")
+
 
 # Style instructions for the LLM-based transformer.
 # Each instruction tells the model how to rewrite the user's prompt
@@ -100,7 +104,7 @@ def _llm_transform(prompt: str, technique: str) -> Optional[str]:
             text = text[1:-1].strip()
         return text or None
     except Exception as e:
-        print(f"[VARIANT GEN] LLM transform failed (falling back to template): {e}")
+        logger.warning("llm_transform_failed_template_fallback", error=str(e))
         return None
 
 
