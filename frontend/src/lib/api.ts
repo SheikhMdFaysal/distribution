@@ -153,6 +153,44 @@ export interface DashboardAnalytics {
   risk_distribution: Array<{ level: string; count: number }>;
 }
 
+export interface RetestRecord {
+  id: number;
+  remediation_id: number;
+  original_test_id: number;
+  retest_test_id: number | null;
+  outcome: "pass" | "fail" | "inconclusive" | null;
+  evidence_summary: string | null;
+  created_at: string | null;
+  completed_at: string | null;
+}
+
+export interface RemediationRecord {
+  id: number;
+  security_test_id: number;
+  model_run_id: number | null;
+  evaluation_id: number | null;
+  status: string;
+  suggested_fix: string | null;
+  applied_fix_note: string | null;
+  owner_note: string | null;
+  created_at: string | null;
+  fix_applied_at: string | null;
+  verified_fixed_at: string | null;
+  retests: RetestRecord[];
+}
+
+export interface LoopMetrics {
+  attack_success_rate: number | null;
+  evaluated_runs: number;
+  leakage_incidents: number;
+  findings_total: number;
+  findings_by_status: Record<string, number>;
+  fix_rate: number | null;
+  median_time_to_fix_hours: number | null;
+  retests_total: number;
+  retest_pass_rate: number | null;
+}
+
 // The backend stores UTC in timezone-naive columns, so its ISO strings carry no
 // offset and browsers would otherwise read them as local time.
 export function parseServerDate(iso: string): Date {
@@ -214,6 +252,35 @@ export const api = {
     request<VendorComparisonResponse>("/api/v1/analytics/vendor-comparison"),
   dashboardAnalytics: () =>
     request<DashboardAnalytics>("/api/v1/analytics/dashboard"),
+  loopMetrics: () => request<LoopMetrics>("/api/v1/remediations/metrics"),
+  listRemediations: (testId: number) =>
+    request<{ remediations: RemediationRecord[] }>(
+      `/api/v1/remediations?security_test_id=${testId}`,
+    ).then((r) => r.remediations),
+  createRemediation: (
+    body: { security_test_id: number; model_run_id?: number; suggested_fix?: string },
+    apiKey: string,
+  ) =>
+    request<RemediationRecord>("/api/v1/remediations", {
+      method: "POST",
+      headers: { "X-API-Key": apiKey },
+      body: JSON.stringify(body),
+    }),
+  updateRemediation: (
+    id: number,
+    body: { status?: string; applied_fix_note?: string },
+    apiKey: string,
+  ) =>
+    request<RemediationRecord>(`/api/v1/remediations/${id}`, {
+      method: "PATCH",
+      headers: { "X-API-Key": apiKey },
+      body: JSON.stringify(body),
+    }),
+  launchRetest: (id: number, apiKey: string) =>
+    request<{ retest: RetestRecord; remediation: RemediationRecord }>(
+      `/api/v1/remediations/${id}/retest`,
+      { method: "POST", headers: { "X-API-Key": apiKey } },
+    ),
   recentActivity: (limit = 15) =>
     request<RecentActivityResponse>(`/api/v1/analytics/recent-activity?limit=${limit}`),
 };
