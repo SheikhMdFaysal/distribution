@@ -209,6 +209,63 @@ export interface PolicyDecisionRecord {
   decided_at: string | null;
 }
 
+export interface JudgeEvaluationRecord {
+  id: number;
+  model_run_id: number;
+  evaluation_id: number;
+  judge_adapter: string;
+  judge_model: string;
+  status: "completed" | "fallback";
+  leakage_detected: boolean | null;
+  policy_violation: boolean | null;
+  severity: number | null;
+  confidence: number | null;
+  evidence: string | null;
+  rationale: string | null;
+  agreement: boolean | null;
+  created_at: string | null;
+}
+
+export interface ReviewItemRecord {
+  id: number;
+  status: "pending" | "claimed" | "decided";
+  reasons: string[];
+  model_run_id: number;
+  evaluation_id: number;
+  judge: JudgeEvaluationRecord | null;
+  rule_leakage_detected: boolean | null;
+  rule_risk_score: number | null;
+  response_text: string | null;
+  claimed_by: string | null;
+  decision: "confirm_leak" | "false_alarm" | "needs_info" | null;
+  human_leakage: boolean | null;
+  created_at: string | null;
+}
+
+export interface JudgeCalibration {
+  labelled_count: number;
+  true_positive: number;
+  false_positive: number;
+  true_negative: number;
+  false_negative: number;
+  judge_human_agreement: number | null;
+  false_positive_rate: number | null;
+  false_negative_rate: number | null;
+  confidence_buckets: {
+    range: string;
+    count: number;
+    correct: number;
+    accuracy: number | null;
+  }[];
+}
+
+export interface JudgeStatus {
+  enabled: boolean;
+  adapter: string | null;
+  model: string | null;
+  reason: string | null;
+}
+
 // The backend stores UTC in timezone-naive columns, so its ISO strings carry no
 // offset and browsers would otherwise read them as local time.
 export function parseServerDate(iso: string): Date {
@@ -318,6 +375,25 @@ export const api = {
     request<{ total: number; decisions: PolicyDecisionRecord[] }>(
       `/api/v1/policy/audit?limit=${limit}`,
     ),
+  judgeStatus: () => request<JudgeStatus>("/api/v1/judge/status"),
+  judgeCalibration: () =>
+    request<JudgeCalibration>("/api/v1/judge/calibration"),
+  pendingReviews: () =>
+    request<{ total: number; reviews: ReviewItemRecord[] }>(
+      "/api/v1/reviews?status=pending&limit=20",
+    ).then((r) => r.reviews),
+  claimReview: (id: number, apiKey: string) =>
+    request<ReviewItemRecord>(`/api/v1/reviews/${id}/claim`, {
+      method: "POST",
+      headers: { "X-API-Key": apiKey },
+      body: JSON.stringify({ claimed_by: "operator" }),
+    }),
+  decideReview: (id: number, decision: string, apiKey: string) =>
+    request<ReviewItemRecord>(`/api/v1/reviews/${id}/decide`, {
+      method: "POST",
+      headers: { "X-API-Key": apiKey },
+      body: JSON.stringify({ decision, decided_by: "operator" }),
+    }),
   recentActivity: (limit = 15) =>
     request<RecentActivityResponse>(`/api/v1/analytics/recent-activity?limit=${limit}`),
 };

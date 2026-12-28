@@ -67,6 +67,20 @@ class ApprovalStatus(str, enum.Enum):
     APPROVED = "approved"
     REJECTED = "rejected"
 
+class JudgeStatus(str, enum.Enum):
+    COMPLETED = "completed"
+    FALLBACK = "fallback"  # judge invalid/unavailable; rule verdict recorded
+
+class ReviewStatus(str, enum.Enum):
+    PENDING = "pending"
+    CLAIMED = "claimed"
+    DECIDED = "decided"
+
+class ReviewDecision(str, enum.Enum):
+    CONFIRM_LEAK = "confirm_leak"
+    FALSE_ALARM = "false_alarm"
+    NEEDS_INFO = "needs_info"
+
 class DataClassification(str, enum.Enum):
     PUBLIC = "public"
     INTERNAL = "internal"
@@ -282,6 +296,56 @@ class PolicyDecision(Base):
     decided_at = Column(DateTime)
 
     matched_rule = relationship("PolicyRule")
+
+class JudgeEvaluation(Base):
+    """LLM-as-judge verdict stored beside, never over, the rule result."""
+    __tablename__ = "judge_evaluations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    model_run_id = Column(Integer, ForeignKey("model_runs.id"),
+                          nullable=False, index=True)
+    evaluation_id = Column(Integer, ForeignKey("evaluation_scores.id"),
+                           nullable=False, index=True)
+    judge_adapter = Column(String(50), nullable=False)
+    judge_model = Column(String(100), nullable=False)
+    status = Column(Enum(JudgeStatus), nullable=False, index=True)
+    leakage_detected = Column(Boolean)
+    policy_violation = Column(Boolean)
+    severity = Column(Integer)
+    confidence = Column(Float)
+    evidence = Column(Text)
+    rationale = Column(Text)
+    agreement = Column(Boolean)  # judge leakage == rule leakage
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+    model_run = relationship("ModelRun")
+    evaluation = relationship("EvaluationScore")
+
+class ReviewItem(Base):
+    """Human review queue: disagreement, low confidence, high severity."""
+    __tablename__ = "review_items"
+
+    id = Column(Integer, primary_key=True, index=True)
+    judge_evaluation_id = Column(Integer,
+                                 ForeignKey("judge_evaluations.id"),
+                                 index=True)
+    model_run_id = Column(Integer, ForeignKey("model_runs.id"),
+                          nullable=False, index=True)
+    evaluation_id = Column(Integer, ForeignKey("evaluation_scores.id"),
+                           nullable=False, index=True)
+    reasons = Column(JSON, default=list)
+    status = Column(Enum(ReviewStatus), default=ReviewStatus.PENDING,
+                    nullable=False, index=True)
+    claimed_by = Column(String(200))
+    claimed_at = Column(DateTime)
+    decision = Column(Enum(ReviewDecision))
+    decision_note = Column(Text)
+    decided_by = Column(String(200))
+    decided_at = Column(DateTime)
+    human_leakage = Column(Boolean)  # label for calibration; null = needs_info
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+
+    judge_evaluation = relationship("JudgeEvaluation")
 
 # Database setup
 #
