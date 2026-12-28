@@ -25,7 +25,7 @@ from app.core.logging import get_logger
 
 logger = get_logger("startup")
 from app.models.database import init_db, get_session_local
-from app.api.routes import security_tests, variants, analytics, health
+from app.api.routes import security_tests, variants, analytics, health, remediation
 
 
 # ---------------------------------------------------------------------------
@@ -150,6 +150,7 @@ app.include_router(health.router, prefix="/api/v1", tags=["health"])
 app.include_router(security_tests.router, prefix="/api/v1", tags=["security-tests"])
 app.include_router(variants.router, prefix="/api/v1", tags=["variants"])
 app.include_router(analytics.router, prefix="/api/v1", tags=["analytics"])
+app.include_router(remediation.router, prefix="/api/v1", tags=["remediation"])
 
 HTML_CONTENT = """<!DOCTYPE html>
 <html lang="en">

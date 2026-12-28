@@ -16,6 +16,7 @@ import { StatsWidget } from "@/components/StatsWidget";
 import { ScenarioFormSkeleton } from "@/components/Skeleton";
 import { ToastProvider, useToast } from "@/components/Toast";
 import { ActivityTicker } from "@/components/ActivityTicker";
+import { LoopMetricsCards, LoopPanel } from "@/components/LoopPanel";
 
 // Preset models, each verified live on 2026-10-29. Free-tier catalogs change
 // often; re-verify before adding entries (OpenRouter, Hugging Face and NVIDIA
@@ -303,6 +304,7 @@ function DashboardInner() {
 
         {/* Live stats */}
         <StatsWidget refreshKey={statsRefreshKey} />
+        <LoopMetricsCards refreshKey={statsRefreshKey} />
 
         {/* Run a test */}
         <section className="mb-8 rounded-xl bg-slate-900 border border-slate-800 p-6">
@@ -818,7 +820,10 @@ function ResultPanel({
       </div>
 
       {hasVulnerability && (
-        <RemediationPanel scenarioKey={scenarioKey} />
+        <>
+          <RemediationPanel scenarioKey={scenarioKey} />
+          <LoopPanel result={result} scenarioKey={scenarioKey} />
+        </>
       )}
 
       <VendorComparisonPanel />

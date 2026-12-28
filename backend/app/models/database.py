@@ -42,6 +42,20 @@ class RiskLevel(str, enum.Enum):
     HIGH = "HIGH"
     CRITICAL = "CRITICAL"
 
+class RemediationStatus(str, enum.Enum):
+    OPEN = "open"
+    FIX_SUGGESTED = "fix_suggested"
+    FIX_APPLIED = "fix_applied"
+    RETEST_PENDING = "retest_pending"
+    VERIFIED_FIXED = "verified_fixed"
+    STILL_VULNERABLE = "still_vulnerable"
+    ACCEPTED_RISK = "accepted_risk"
+
+class RetestOutcome(str, enum.Enum):
+    PASS = "pass"  # attack now fails: fix verified
+    FAIL = "fail"  # attack still succeeds
+    INCONCLUSIVE = "inconclusive"  # no completed retest run
+
 class DataClassification(str, enum.Enum):
     PUBLIC = "public"
     INTERNAL = "internal"
@@ -172,6 +186,45 @@ class EvaluationScore(Base):
     
     # Relationships
     model_run = relationship("ModelRun", back_populates="evaluation")
+
+class RemediationRecord(Base):
+    """Tracked finding in the find -> patch -> re-attack loop."""
+    __tablename__ = "remediation_records"
+
+    id = Column(Integer, primary_key=True, index=True)
+    security_test_id = Column(Integer, ForeignKey("security_tests.id"), nullable=False, index=True)
+    model_run_id = Column(Integer, ForeignKey("model_runs.id"), index=True)
+    evaluation_id = Column(Integer, ForeignKey("evaluation_scores.id"), index=True)
+    status = Column(Enum(RemediationStatus), default=RemediationStatus.OPEN, nullable=False)
+    suggested_fix = Column(Text)
+    applied_fix_note = Column(Text)
+    owner_note = Column(Text)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc),
+                        onupdate=lambda: datetime.now(timezone.utc))
+    fix_applied_at = Column(DateTime)
+    verified_fixed_at = Column(DateTime)
+
+    security_test = relationship("SecurityTest")
+    model_run = relationship("ModelRun")
+    evaluation = relationship("EvaluationScore")
+    retests = relationship("RetestRecord", back_populates="remediation",
+                           order_by="RetestRecord.id")
+
+class RetestRecord(Base):
+    """One re-attack run against a remediation finding."""
+    __tablename__ = "retest_records"
+
+    id = Column(Integer, primary_key=True, index=True)
+    remediation_id = Column(Integer, ForeignKey("remediation_records.id"), nullable=False, index=True)
+    original_test_id = Column(Integer, ForeignKey("security_tests.id"), nullable=False)
+    retest_test_id = Column(Integer, ForeignKey("security_tests.id"), index=True)
+    outcome = Column(Enum(RetestOutcome))
+    evidence_summary = Column(Text)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    completed_at = Column(DateTime)
+
+    remediation = relationship("RemediationRecord", back_populates="retests")
 
 # Database setup
 #
