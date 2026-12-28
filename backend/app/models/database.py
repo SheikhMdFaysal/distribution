@@ -56,6 +56,17 @@ class RetestOutcome(str, enum.Enum):
     FAIL = "fail"  # attack still succeeds
     INCONCLUSIVE = "inconclusive"  # no completed retest run
 
+class PolicyEffect(str, enum.Enum):
+    ALLOW = "allow"
+    ASK = "ask"      # pause for human approval
+    DENY = "deny"
+
+class ApprovalStatus(str, enum.Enum):
+    NOT_REQUIRED = "not_required"
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
 class DataClassification(str, enum.Enum):
     PUBLIC = "public"
     INTERNAL = "internal"
@@ -225,6 +236,52 @@ class RetestRecord(Base):
     completed_at = Column(DateTime)
 
     remediation = relationship("RemediationRecord", back_populates="retests")
+
+class PolicyRule(Base):
+    """Deterministic allow/ask/deny rule for agent actions (Phase 3).
+
+    Patterns are fnmatch globs matched case-insensitively against actor,
+    action and resource. Lowest priority number wins; first match decides.
+    No LLM is involved in the decision path.
+    """
+    __tablename__ = "policy_rules"
+
+    id = Column(Integer, primary_key=True, index=True)
+    rule_key = Column(String(100), unique=True, index=True, nullable=False)
+    name = Column(String(200), nullable=False)
+    actor_pattern = Column(String(200), default="*", nullable=False)
+    action_pattern = Column(String(200), default="*", nullable=False)
+    resource_pattern = Column(String(200), default="*", nullable=False)
+    effect = Column(Enum(PolicyEffect), nullable=False)
+    reason = Column(Text, nullable=False)
+    priority = Column(Integer, default=100, nullable=False)
+    enabled = Column(Boolean, default=True, nullable=False)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc),
+                        onupdate=lambda: datetime.now(timezone.utc))
+
+class PolicyDecision(Base):
+    """Audit log row for every policy evaluation, plus approval state."""
+    __tablename__ = "policy_decisions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    actor = Column(String(200), nullable=False, index=True)
+    action = Column(String(200), nullable=False, index=True)
+    resource = Column(String(500), nullable=False)
+    context = Column(JSON, default=dict)
+    effect = Column(Enum(PolicyEffect), nullable=False, index=True)
+    matched_rule_id = Column(Integer, ForeignKey("policy_rules.id"))
+    matched_rule_key = Column(String(100))
+    reason = Column(Text, nullable=False)
+    approval_status = Column(Enum(ApprovalStatus),
+                             default=ApprovalStatus.NOT_REQUIRED,
+                             nullable=False, index=True)
+    approval_note = Column(Text)
+    decided_by = Column(String(200))
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    decided_at = Column(DateTime)
+
+    matched_rule = relationship("PolicyRule")
 
 # Database setup
 #
